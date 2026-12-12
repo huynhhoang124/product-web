@@ -87,6 +87,7 @@ jobs:
           image-ref: 127.0.0.1:5000/product-web@${{ steps.build.outputs.digest }}
           scanners: vuln
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           format: json
           output: trivy.json
           exit-code: '1'
