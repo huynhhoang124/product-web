@@ -187,6 +187,7 @@ tạo được SBOM SPDX 2.3. Số liệu này là của lần kiểm tra local.
 | --- | ---: | ---: | ---: | ---: |
 | `6962618` | 2 phút 58 giây | 28.290.709 byte | 0 / 0 | 12 giây |
 | `489d670` | 3 phút 08 giây | 28.456.831 byte | 0 / 0 | 13 giây |
+| `c9e48b2` | 2 phút 44 giây | 28.456.630 byte | 0 / 0 | Chưa trích số đo |
 
 Kích thước lấy từ manifest Docker Hub. Số CVE lấy từ artifact Trivy với
 cấu hình bỏ qua CVE chưa có bản vá. Cột cuối tính toàn bộ bước Cosign,
@@ -238,6 +239,15 @@ Chứng thư trả về workflow `CI`, trigger `push`, nhánh `main` và commit
 5. Mở PR promote #2 ở repo GitOps, đối chiếu digest và lượt duyệt của
    Release Manager trước khi merge.
 
-Việc chờ phối hợp gồm TV1 áp dụng bảo vệ `main` và thống nhất lượt phát hành
-thứ ba để đủ số đo. Thời gian riêng của `cosign verify` cần lấy từ
-Job Summary cho từng lượt.
+Lượt phát hành thứ ba đã pass cả ba job và có báo cáo Trivy 0 HIGH/CRITICAL.
+[CI của c9e48b2](https://github.com/huynhhoang124/product-web/actions/runs/48987038208)
+
+Thời gian riêng của `cosign verify` được đo ba lần trực tiếp bằng
+Stopwatch trên Windows với Cosign 2.6.5 và digest `8723f658…` bên trên.
+Kết quả lần lượt là 3332 ms, 3664 ms và 3186 ms. Cả ba lần thành công.
+Đây là số đo tại máy Windows qua Internet, bao gồm thời gian khởi động
+tiến trình và truy cập registry, sử dụng cùng cache cục bộ qua các lần chạy.
+Các số đo này được thu riêng với thời gian cả bước Cosign trong CI.
+
+Việc chờ phối hợp còn lại là TV1 áp dụng bảo vệ `main` với PR, một approve,
+Code Owner và hai check `test`, `build-scan-push`.
