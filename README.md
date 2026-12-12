@@ -79,15 +79,43 @@ Giữ thông tin đăng nhập ở biến môi trường hoặc Kubernetes Secre
 Yêu cầu Docker đang chạy Linux containers và Python 3.12 trở lên trên máy.
 
 ```powershell
+python -m venv .venv
+. ./.venv/Scripts/Activate.ps1
+python -m pip install -r requirements-dev.txt
 ./scripts/check.ps1
 ```
 
-Script chạy Ruff và `python tests/test_integration.py`. Bài integration tự build
+Script chạy `ruff check .` và
+`pytest --cov=app --cov-report=term-missing --cov-fail-under=70`.
+Pytest thu thập cả 4 bài unittest có sẵn và các bài test API mới.
+Test API gọi app trong cùng tiến trình pytest để đo coverage, dùng PostgreSQL 16
+trong container riêng với cổng host ngẫu nhiên, tài khoản/DB `product_test`
+và mật khẩu sinh ngẫu nhiên. Container này được dọn sau phiên test và mỗi ca API
+được xóa dữ liệu test trước khi chạy. Test không đọc cấu hình DB của Compose.
+
+Bài integration hai replica tự build
 image, tạo network riêng, hai app container và PostgreSQL `16-alpine` với mật khẩu
 sinh ngẫu nhiên. Nó kiểm tra DB khởi động muộn, hai replica tạo bảng trên DB trống,
 CRUD, 422/404, ghi đồng thời, ba endpoint vận hành, DB mất kết nối và phục hồi,
 khởi động lại app và giữ dữ liệu. Tài nguyên test được dọn sau khi chạy.
 Có thể chạy riêng integration bằng `python tests/test_integration.py`.
+
+TV3 có thể dùng các lệnh sau trong CI với Python 3.12 và Docker Linux đang chạy.
+
+```sh
+python -m pip install -r requirements-dev.txt
+pytest --cov=app --cov-report=term-missing --cov-fail-under=70
+ruff check .
+```
+
+Coverage lấy từ phần app chạy trong tiến trình pytest. Bốn bài HTTP trên hai app
+container xác nhận thêm hành vi triển khai. Các test dùng PostgreSQL thực tế.
+
+Kết quả chạy tại máy ngày 12/12/2026 trên Windows, Python 3.14.0, PostgreSQL 16
+qua Docker là **47 passed** trong **48.45 giây**, coverage `app` **100.00%**
+(100 dòng, 0 dòng thiếu), vượt ngưỡng 70%. `ruff check .` báo
+`All checks passed!`. Pytest ghi 1 `StarletteDeprecationWarning` về việc dùng
+HTTPX trong TestClient. Các con số này lấy từ lần chạy local với các lệnh bên trên.
 
 ## Đầu vào còn thiếu
 
