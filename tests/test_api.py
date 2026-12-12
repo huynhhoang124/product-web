@@ -112,7 +112,7 @@ def test_promo_price_exact_threshold_regression(client):
 
 
 @pytest.mark.parametrize("price, expected", [
-    ("100000.00", "90000.00"), ("99999.99", None), ("100000.01", "90000.01"),
+    ("99999.99", None), ("100000.01", "90000.01"),
 ])
 def test_promo_price_threshold_and_rounding(client, price, expected):
     response = client.post("/products", json={"name": "Promo boundary", "price": price})
