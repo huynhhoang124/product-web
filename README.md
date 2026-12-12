@@ -2,6 +2,9 @@
 
 FastAPI và PostgreSQL cho phần ứng dụng TV2.
 
+Chạy tải đọc bằng k6 theo [hướng dẫn local](loadtest/README.md).
+Các số đo và điều kiện chạy được ghi trong [báo cáo tải local](loadtest/report.md).
+
 ## Chạy local bằng Docker Compose
 
 Tại thư mục checkout, mở PowerShell và chạy khi Docker Desktop đang hoạt động.
