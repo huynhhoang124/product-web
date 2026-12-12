@@ -177,3 +177,18 @@ Kiểm tra local ngày 12/12/2026 bằng Trivy 0.70.0: image cũ dùng
 `python:3.12-slim` bị chặn với 59 phát hiện HIGH. Image dùng
 `python:3.12-alpine` nặng khoảng 28,3 MB (nén), có 0 HIGH/CRITICAL và
 tạo được SBOM SPDX 2.3. Số liệu này là của lần kiểm tra local.
+
+### Kết quả phát hành trên GitHub Actions
+
+| Commit | CI | Image nén | HIGH / CRITICAL | Bước ký, đính SBOM và xác minh |
+| --- | ---: | ---: | ---: | ---: |
+| `6962618` | 2 phút 58 giây | 28.290.709 byte | 0 / 0 | 12 giây |
+| `489d670` | 3 phút 08 giây | 28.456.831 byte | 0 / 0 | 13 giây |
+
+Kích thước lấy từ manifest Docker Hub. Số CVE lấy từ artifact Trivy với
+cấu hình bỏ qua CVE chưa có bản vá. Cột cuối tính toàn bộ bước Cosign,
+gồm ký image, đính SBOM và xác minh. Thời lượng riêng của `cosign verify`
+nằm trong Job Summary.
+
+- `6962618` — [CI](https://github.com/huynhhoang124/product-web/actions/runs/48964473165) · [PR promote #1](https://github.com/huynhhoang124/product-gitops/pull/1)
+- `489d670` — [CI](https://github.com/huynhhoang124/product-web/actions/runs/48972464918) · [PR promote #2](https://github.com/huynhhoang124/product-gitops/pull/2)
