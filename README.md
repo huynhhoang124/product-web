@@ -2,6 +2,29 @@
 
 FastAPI và PostgreSQL cho phần ứng dụng TV2.
 
+## Chạy local bằng Docker Compose
+
+Tại thư mục checkout, mở PowerShell và chạy khi Docker Desktop đang hoạt động.
+Lệnh đầu tạo mật khẩu ngẫu nhiên trong `.env` được Git bỏ qua, khi file chưa tồn tại.
+
+```powershell
+if (!(Test-Path .env)) { "DB_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env }
+$env:APP_VERSION = git rev-parse HEAD
+docker compose up --build
+```
+
+Mở `http://localhost:8000/docs`, dùng **Try it out** để POST `/products` với
+`{"name":"Coffee","price":"12.30"}`, rồi GET danh sách, GET theo ID vừa tạo,
+PUT cùng ID với tên/giá mới và DELETE. POST trả 201, các GET/PUT trả 200,
+DELETE trả 204. GET lại ID đã xóa trả 404.
+
+Kiểm tra `/health/live`, `/health/ready` và `/version` tại cùng địa chỉ.
+`/version` trả JSON có trường `sha` bằng `APP_VERSION`.
+Compose dùng Dockerfile trong checkout, truyền đủ năm biến `DB_*` cho app,
+với host `postgres`, port DB `5432` và cổng HTTP `8000`.
+Trong terminal khác, chạy `docker compose down` để dừng. Dữ liệu PostgreSQL
+được giữ trong volume `product_db`, giữ cùng mật khẩu trong `.env` cho các lần chạy sau.
+
 ## Chạy ứng dụng
 
 Python 3.12 và PostgreSQL 16. Cài `pip install -r requirements.txt` rồi cung cấp

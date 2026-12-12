@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-product}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment or local .env}
+      DB_NAME: ${DB_NAME:-product}
+      APP_VERSION: ${APP_VERSION:?Set APP_VERSION to the current git commit SHA}
+    depends_on:
+      - postgres
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-product}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your environment or local .env}
+      POSTGRES_DB: ${DB_NAME:-product}
+    volumes:
+      - product_db:/var/lib/postgresql/data
+
+volumes:
+  product_db:
