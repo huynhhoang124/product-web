@@ -77,19 +77,54 @@ def test_crud(client):
     response = client.post("/products", json={"name": "  Coffee  ", "price": "12.30"})
     assert response.status_code == 201
     product = response.json()
-    assert product == {"id": 1, "name": "Coffee", "price": "12.30"}
+    assert product == {"id": 1, "name": "Coffee", "price": "12.30", "promo_price": None}
     path = f"/products/{product['id']}"
     assert client.get(path).json() == product
     assert client.get("/products").json() == [product]
     response = client.put(path, json={"name": "Tea", "price": "0.00"})
     assert response.status_code == 200
-    assert response.json() == {"id": product["id"], "name": "Tea", "price": "0.00"}
+    assert response.json() == {
+        "id": product["id"], "name": "Tea", "price": "0.00", "promo_price": None,
+    }
     assert client.get(path).json() == response.json()
     response = client.delete(path)
     assert response.status_code == 204
     assert response.content == b""
     assert client.get("/products").json() == []
     assert client.get(path).status_code == 404
+
+
+def test_promo_price_above_threshold(client):
+    response = client.post("/products", json={"name": "Demo promo", "price": "120000.00"})
+    assert response.status_code == 201
+    assert response.json()["promo_price"] == "108000.00"
+
+
+def test_promo_price_exact_threshold_regression(client):
+    """Guard against the exclusive threshold demonstrated in demo/bug-logic."""
+    response = client.post("/products", json={"name": "Exact threshold", "price": "100000.00"})
+    assert response.status_code == 201
+    product = response.json()
+    assert product["promo_price"] == "90000.00"
+    detail = client.get(f"/products/{product['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["promo_price"] == "90000.00"
+
+
+@pytest.mark.parametrize("price, expected", [
+    ("99999.99", None), ("100000.01", "90000.01"),
+])
+def test_promo_price_threshold_and_rounding(client, price, expected):
+    response = client.post("/products", json={"name": "Promo boundary", "price": price})
+    assert response.status_code == 201
+    product = response.json()
+    assert product["promo_price"] == expected
+    assert client.get(f"/products/{product['id']}").json()["promo_price"] == expected
+    response = client.put(
+        f"/products/{product['id']}", json={"name": "Updated promo", "price": "120000.00"},
+    )
+    assert response.status_code == 200
+    assert response.json()["promo_price"] == "108000.00"
 
 
 @pytest.mark.parametrize("method", ["post", "put"])
