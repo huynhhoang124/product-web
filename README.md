@@ -135,8 +135,10 @@ HTTPX trong TestClient. Các con số này lấy từ lần chạy local với c
 2. Tạo repository công khai `product-web` trên Docker Hub. Trong GitHub Actions
    của `product-web`, đặt variable `DOCKERHUB_USER` và secrets
    `DOCKERHUB_TOKEN`, `GITOPS_DEPLOY_KEY`, `GITOPS_PR_TOKEN`.
-   TV1 cấp deploy key bằng script của repo GitOps. Token mở PR do TV3 tạo
-   với quyền Pull requests: write trên `huynhhoang124/product-gitops`.
+   TV1 cấp deploy key bằng script của repo GitOps và đặt các biến, secret
+   trên `product-web`. TV3 cung cấp Docker Hub username, Docker Hub access
+   token (Read & Write) và GitHub PAT classic với scope `public_repo` để CI
+   mở PR trên repo công khai `huynhhoang124/product-gitops`.
 3. Sau khi `.github/CODEOWNERS` có trên `main` và hai check đã chạy,
    chạy `bash scripts/setup-protection.sh` với GitHub CLI đã đăng nhập
    bằng tài khoản có quyền quản trị `product-web`.
