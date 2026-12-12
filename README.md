@@ -64,6 +64,31 @@ Xem OpenAPI tại `/docs`.
 
 ## Container và tích hợp GitOps
 
+### Metric Prometheus
+
+`GET /metrics` trả Prometheus text format, độc lập với DB.
+
+- `http_requests_total{method,path,status}` đếm request theo HTTP method, mẫu route
+  và mã HTTP. Ví dụ `path="/products/{product_id}"` gom các ID vào cùng chuỗi metric.
+  URL không khớp route dùng `path="__unmatched__"`. Request lỗi ngoài dự kiến được
+  đếm với `status="500"`. Bộ đếm tăng khi middleware hoàn tất xử lý response.
+- `product_web_build_info{sha="..."} 1` lấy `APP_VERSION` qua cùng hàm với `/version`,
+  mặc định `unknown`. Mỗi scrape ghi nhận một giá trị SHA hiện tại.
+
+Metric nằm trong bộ nhớ của từng tiến trình app và bắt đầu lại khi tiến trình khởi động.
+Prometheus cần scrape từng replica để tổng hợp. Request scrape `/metrics` cũng được
+đếm; giá trị của chính request scrape xuất hiện từ lần scrape kế tiếp.
+
+Đã đối chiếu `product-gitops` tại `9398e8b`, query trong
+`overlays/production/analysis.yaml` dùng `http_requests_total` với nhãn `status`
+để chọn lỗi `5.*`. Query lọc thêm `namespace="product-prod"`, nên TV5 cần gắn
+nhãn target `namespace` trong cấu hình scrape. Repo GitOps tại commit này chưa có
+cấu hình scrape Prometheus hoặc dashboard Grafana để kiểm tra toàn tuyến.
+
+Chạy Compose rồi gọi `/metrics`, gửi request tới `/products` và gọi `/metrics`
+lần nữa để đối chiếu sample có `method="GET",path="/products",status="200"`.
+So sánh nhãn `sha` của build info với JSON từ `/version`.
+
 ```sh
 docker build --build-arg APP_VERSION="$(git rev-parse HEAD)" -t product-web:local .
 ```

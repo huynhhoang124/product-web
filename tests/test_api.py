@@ -7,6 +7,7 @@ import time
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client.parser import text_string_to_metric_families
 
 from app.main import app
 from tests.test_integration import TEST_SHA, docker
@@ -167,3 +168,81 @@ def test_startup_retries_database(configured_database, caplog):
             assert client.get("/products").status_code == 200
     finally:
         docker("unpause", name, check=False)
+
+
+def samples(response, name):
+    return [
+        sample
+        for family in text_string_to_metric_families(response.text)
+        for sample in family.samples
+        if sample.name == name
+    ]
+
+
+@pytest.mark.parametrize("sha", [TEST_SHA, 'build"with\\escaping\nand-newline'])
+def test_metrics_format_and_build_info(client, monkeypatch, sha):
+    monkeypatch.setenv("APP_VERSION", sha)
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/plain; version=1.0.0; charset=utf-8"
+    assert "# HELP http_requests_total " in response.text
+    assert "# TYPE http_requests_total counter\n" in response.text
+    assert "# TYPE product_web_build_info gauge\n" in response.text
+    info = samples(response, "product_web_build_info")
+    assert len(info) == 1
+    assert info[0].value == 1
+    assert info[0].labels == {"sha": client.get("/version").json()["sha"]}
+    monkeypatch.delenv("APP_VERSION")
+    info = samples(client.get("/metrics"), "product_web_build_info")
+    assert len(info) == 1
+    assert info[0].labels == {"sha": client.get("/version").json()["sha"]} == {"sha": "unknown"}
+
+
+def test_metrics_counter_uses_route_templates(client):
+    before = samples(client.get("/metrics"), "http_requests_total")
+    for identifier in [92341, 92342]:
+        assert client.get(f"/products/{identifier}").status_code == 404
+    after = samples(client.get("/metrics"), "http_requests_total")
+    labels = {"method": "GET", "path": "/products/{product_id}", "status": "404"}
+    previous = sum(sample.value for sample in before if sample.labels == labels)
+    current = sum(sample.value for sample in after if sample.labels == labels)
+    assert current - previous == 2
+    assert not any("92341" in str(sample.labels) or "92342" in str(sample.labels) for sample in after)
+
+
+def test_metrics_unmatched_paths_have_bounded_label(client):
+    before = samples(client.get("/metrics"), "http_requests_total")
+    for path in ["/missing-a", "/missing-b"]:
+        assert client.get(path).status_code == 404
+    after = samples(client.get("/metrics"), "http_requests_total")
+    labels = {"method": "GET", "path": "__unmatched__", "status": "404"}
+    previous = sum(sample.value for sample in before if sample.labels == labels)
+    current = sum(sample.value for sample in after if sample.labels == labels)
+    assert current - previous == 2
+    assert not any(sample.labels.get("path", "").startswith("/missing-") for sample in after)
+
+
+def test_metrics_available_when_readiness_fails(client, monkeypatch):
+    monkeypatch.setattr(app.state, "schema_ready", False)
+    assert client.get("/health/ready").status_code == 503
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    counters = samples(response, "http_requests_total")
+    assert any(sample.labels == {
+        "method": "GET", "path": "/health/ready", "status": "503",
+    } and sample.value >= 1 for sample in counters)
+
+
+def test_metrics_counts_unhandled_errors(client, monkeypatch):
+    async def fail_connection():
+        raise RuntimeError("Simulated unexpected failure")
+
+    monkeypatch.setattr("app.main.connect", fail_connection)
+    before = samples(client.get("/metrics"), "http_requests_total")
+    with pytest.raises(RuntimeError, match="Simulated unexpected failure"):
+        client.get("/products")
+    after = samples(client.get("/metrics"), "http_requests_total")
+    labels = {"method": "GET", "path": "/products", "status": "500"}
+    assert sum(s.value for s in after if s.labels == labels) - sum(
+        s.value for s in before if s.labels == labels
+    ) == 1
