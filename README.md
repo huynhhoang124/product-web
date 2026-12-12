@@ -70,8 +70,7 @@ docker build --build-arg APP_VERSION="$(git rev-parse HEAD)" -t product-web:loca
 
 Container chạy UID/GID `10001`, nghe `0.0.0.0:8000`. Các tên biến DB và probe
 khớp `product-gitops/base/web-deployment.yaml` tại `ff4b0ca`.
-TV3 cần truyền commit SHA qua build arg hoặc biến runtime `APP_VERSION`.
-Tên biến này là lựa chọn tạm của TV2, cần đối chiếu với cấu hình TV3 khi được cung cấp.
+CI truyền commit SHA qua build arg `APP_VERSION`.
 Giữ thông tin đăng nhập ở biến môi trường hoặc Kubernetes Secret.
 
 ## Kiểm tra tại máy
@@ -117,10 +116,37 @@ qua Docker là **47 passed** trong **48.45 giây**, coverage `app` **100.00%**
 `All checks passed!`. Pytest ghi 1 `StarletteDeprecationWarning` về việc dùng
 HTTPX trong TestClient. Các con số này lấy từ lần chạy local với các lệnh bên trên.
 
-## Đầu vào còn thiếu
+## CI và phát hành (TV3)
 
-Repo GitHub đang trống tại thời điểm triển khai, chưa có `main`, nhánh TV2 hay
-workflow CI để làm nền. Chưa tìm thấy bộ mã `nhom/product-web` trong các vị trí
-đã tìm trên máy. App, test, Dockerfile và script ở checkout này được tạo mới.
-Cần vị trí bộ mã đó để đối chiếu/tái sử dụng và cấu hình phiên bản của TV3 để
-xác nhận `APP_VERSION`. Commit được giữ local cho đến khi có nhánh đích trên GitHub.
+- PR vào `main` chạy hai check `test` và `build-scan-push`. CI chạy Ruff,
+  pytest với PostgreSQL 16, smoke test và Trivy. Image phải nhỏ hơn 200 MB
+  theo tổng số byte các blob nén trong manifest. Trivy chặn khi có HIGH hoặc CRITICAL.
+- Khi push vào `main`, CI đưa cùng digest đã scan lên Docker Hub với tag SHA,
+  ký keyless bằng Cosign, đính kèm SBOM SPDX và xác minh cả chữ ký lẫn attestation.
+  Job summary ghi kích thước image, số CVE, digest phát hành và thời gian verify.
+- Sau khi xác minh, CI cập nhật staging trong `product-gitops` theo tag SHA và
+  mở PR `promote/<SHA>` theo digest. Release Manager xác nhận staging Healthy,
+  kiểm tra SHA và digest đang chạy rồi duyệt PR production.
+
+### Cấu hình lần đầu
+
+1. TV1 đặt `main` làm nhánh mặc định của `huynhhoang124/product-web` từ mã TV2.
+   Mở PR chứa workflow vào `main` để xác nhận hai check xuất hiện.
+2. Tạo repository công khai `product-web` trên Docker Hub. Trong GitHub Actions
+   của `product-web`, đặt variable `DOCKERHUB_USER` và secrets
+   `DOCKERHUB_TOKEN`, `GITOPS_DEPLOY_KEY`, `GITOPS_PR_TOKEN`.
+   TV1 cấp deploy key bằng script của repo GitOps. Token mở PR do TV3 tạo
+   với quyền Pull requests: write trên `huynhhoang124/product-gitops`.
+3. Sau khi `.github/CODEOWNERS` có trên `main` và hai check đã chạy,
+   chạy `bash scripts/setup-protection.sh` với GitHub CLI đã đăng nhập
+   bằng tài khoản có quyền quản trị `product-web`.
+4. Lấy thời lượng CI trong giao diện Actions. Dùng Job Summary để ghi số đo
+   image, CVE và Cosign verify của mỗi lần chạy.
+
+Các bước test, scan và xác minh chữ ký có thể chạy trước khi cụm K3s sẵn sàng.
+Kiểm tra app tự lên staging và đối chiếu digest production cần cụm đang chạy.
+
+Kiểm tra local ngày 12/12/2026 bằng Trivy 0.70.0: image cũ dùng
+`python:3.12-slim` bị chặn với 59 phát hiện HIGH. Image dùng
+`python:3.12-alpine` nặng khoảng 28,3 MB (nén), có 0 HIGH/CRITICAL và
+tạo được SBOM SPDX 2.3. Số liệu này là của lần kiểm tra local.
