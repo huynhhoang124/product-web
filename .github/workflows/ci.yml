@@ -99,7 +99,7 @@ jobs:
             "Trivy findings: HIGH \(.HIGH // 0), CRITICAL \(.CRITICAL // 0)"' trivy.json >> "$GITHUB_STEP_SUMMARY"
       - name: Upload scan report
         if: ${{ !cancelled() && hashFiles('trivy.json') != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-report
           path: trivy.json
@@ -113,7 +113,7 @@ jobs:
           skip-setup-trivy: true
       - name: Upload SBOM
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: image-sbom
           path: sbom.spdx.json
