@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Path, Response
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Info, generate_latest
 
 logger = logging.getLogger(__name__)
 ProductId = Annotated[int, Path(gt=0, le=9223372036854775807)]
@@ -68,6 +69,35 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Product API", lifespan=lifespan)
+metrics_registry = CollectorRegistry()
+http_requests = Counter(
+    "http_requests_total", "Completed HTTP requests",
+    ["method", "path", "status"], registry=metrics_registry,
+)
+build_info = Info("product_web_build", "Running application build", registry=metrics_registry)
+
+
+def app_version():
+    return os.environ.get("APP_VERSION", "unknown")
+
+
+@app.middleware("http")
+async def count_requests(request, call_next):
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        # Routing has resolved by this point. Never use the raw URL as a label.
+        path = getattr(request.scope.get("route"), "path", "__unmatched__")
+        http_requests.labels(method=request.method, path=path, status=str(status)).inc()
+
+
+@app.get("/metrics", include_in_schema=False)
+async def metrics():
+    build_info.info({"sha": app_version()})
+    return Response(generate_latest(metrics_registry), headers={"Content-Type": CONTENT_TYPE_LATEST})
 
 
 @app.exception_handler(psycopg.Error)
@@ -105,7 +135,7 @@ async def ready():
 
 @app.get("/version")
 async def version():
-    return {"sha": os.environ.get("APP_VERSION", "unknown")}
+    return {"sha": app_version()}
 
 
 @app.post("/products", response_model=Product, status_code=201)
