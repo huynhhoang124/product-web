@@ -100,6 +100,17 @@ def test_promo_price_above_threshold(client):
     assert response.json()["promo_price"] == "108000.00"
 
 
+def test_promo_price_exact_threshold_regression(client):
+    """Guard against the exclusive threshold demonstrated in demo/bug-logic."""
+    response = client.post("/products", json={"name": "Exact threshold", "price": "100000.00"})
+    assert response.status_code == 201
+    product = response.json()
+    assert product["promo_price"] == "90000.00"
+    detail = client.get(f"/products/{product['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["promo_price"] == "90000.00"
+
+
 @pytest.mark.parametrize("price, expected", [
     ("99999.99", None), ("100000.01", "90000.01"),
 ])
