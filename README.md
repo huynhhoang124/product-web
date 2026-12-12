@@ -180,3 +180,64 @@ Kiểm tra local ngày 12/12/2026 bằng Trivy 0.70.0: image cũ dùng
 `python:3.12-slim` bị chặn với 59 phát hiện HIGH. Image dùng
 `python:3.12-alpine` nặng khoảng 28,3 MB (nén), có 0 HIGH/CRITICAL và
 tạo được SBOM SPDX 2.3. Số liệu này là của lần kiểm tra local.
+
+### Kết quả phát hành trên GitHub Actions
+
+| Commit | CI | Image nén | HIGH / CRITICAL | Bước ký, đính SBOM và xác minh |
+| --- | ---: | ---: | ---: | ---: |
+| `6962618` | 2 phút 58 giây | 28.290.709 byte | 0 / 0 | 12 giây |
+| `489d670` | 3 phút 08 giây | 28.456.831 byte | 0 / 0 | 13 giây |
+
+Kích thước lấy từ manifest Docker Hub. Số CVE lấy từ artifact Trivy với
+cấu hình bỏ qua CVE chưa có bản vá. Cột cuối tính toàn bộ bước Cosign,
+gồm ký image, đính SBOM và xác minh. Thời lượng riêng của `cosign verify`
+nằm trong Job Summary.
+
+- `6962618` — [CI](https://github.com/huynhhoang124/product-web/actions/runs/48964473165) · [PR promote #1](https://github.com/huynhhoang124/product-gitops/pull/1)
+- `489d670` — [CI](https://github.com/huynhhoang124/product-web/actions/runs/48972464918) · [PR promote #2](https://github.com/huynhhoang124/product-gitops/pull/2)
+
+### Bằng chứng demo TV3
+
+| Tình huống | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| Test sai | `test` fail, build và GitOps skipped | [PR #14](https://github.com/huynhhoang124/product-web/pull/14) |
+| Image có dependency lỗi | Test và smoke test pass, Trivy chặn 7 HIGH, 0 CRITICAL | [PR #18](https://github.com/huynhhoang124/product-web/pull/18) |
+| Dependency đã vá | Test, smoke test và Trivy pass, 0 HIGH/CRITICAL | [PR #19](https://github.com/huynhhoang124/product-web/pull/19) |
+
+Hai nhánh `demo/cve` và `demo/cve-fixed` thêm Requests để minh họa cập nhật
+dependency. Giữ hai PR làm bằng chứng demo. PR #18 chứa dependency cố ý có CVE.
+Trivy đang bật `ignore-unfixed: true`, nên ngưỡng chặn HIGH/CRITICAL áp dụng
+cho các phát hiện đã có bản vá.
+
+Cosign 2.6.5 chạy độc lập trên Windows đã xác minh thành công chữ ký và
+attestation SPDX của image sau vào ngày 12/12/2026. Binary được kiểm tra
+SHA-256 theo checksum của release trước khi chạy.
+
+```powershell
+$image = 'docker.io/thanhdat1182005/product-web@sha256:8723f6587aae38e6140a80c57dfd3a207cfc208424c1ff6708201c90cc5d99e3'
+$identity = 'https://github.com/huynhhoang124/product-web/.github/workflows/ci.yml@refs/heads/main'
+$issuer = 'https://token.actions.githubusercontent.com'
+cosign verify --certificate-identity $identity --certificate-oidc-issuer $issuer $image
+cosign verify-attestation --type spdxjson --certificate-identity $identity --certificate-oidc-issuer $issuer $image
+```
+
+Chứng thư trả về workflow `CI`, trigger `push`, nhánh `main` và commit
+`489d670fdbf4b1fbfe8e32537a1d21ba55d2b657`.
+
+### Trình tự demo của Reviewer
+
+1. Mở Checks của PR #14 và chỉ ra test fail khiến các job sau bị bỏ qua.
+2. Mở PR #18, vào job `build-scan-push` và bước
+   `Scan HIGH and CRITICAL vulnerabilities`. Mở artifact `trivy-report`
+   để xem package, CVE và bản vá. Trivy trả exit code 1.
+3. Mở PR #19 để đối chiếu bản Requests đã vá, hai check xanh và báo cáo
+   Trivy 0 HIGH/CRITICAL.
+4. Mở lượt phát hành `489d670`, xem artifact `image-sbom` và bước
+   `Sign, attach SBOM and verify`. Dùng hai lệnh Cosign bên trên để
+   kiểm tra độc lập cùng digest.
+5. Mở PR promote #2 ở repo GitOps, đối chiếu digest và lượt duyệt của
+   Release Manager trước khi merge.
+
+Việc chờ phối hợp gồm TV1 áp dụng bảo vệ `main` và thống nhất lượt phát hành
+thứ ba để đủ số đo. Thời gian riêng của `cosign verify` cần lấy từ
+Job Summary cho từng lượt.
