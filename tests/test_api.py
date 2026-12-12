@@ -77,13 +77,15 @@ def test_crud(client):
     response = client.post("/products", json={"name": "  Coffee  ", "price": "12.30"})
     assert response.status_code == 201
     product = response.json()
-    assert product == {"id": 1, "name": "Coffee", "price": "12.30"}
+    assert product == {"id": 1, "name": "Coffee", "price": "12.30", "promo_price": None}
     path = f"/products/{product['id']}"
     assert client.get(path).json() == product
     assert client.get("/products").json() == [product]
     response = client.put(path, json={"name": "Tea", "price": "0.00"})
     assert response.status_code == 200
-    assert response.json() == {"id": product["id"], "name": "Tea", "price": "0.00"}
+    assert response.json() == {
+        "id": product["id"], "name": "Tea", "price": "0.00", "promo_price": None,
+    }
     assert client.get(path).json() == response.json()
     response = client.delete(path)
     assert response.status_code == 204
@@ -95,6 +97,22 @@ def test_crud(client):
 def test_promo_price_above_threshold(client):
     response = client.post("/products", json={"name": "Demo promo", "price": "120000.00"})
     assert response.status_code == 201
+    assert response.json()["promo_price"] == "108000.00"
+
+
+@pytest.mark.parametrize("price, expected", [
+    ("100000.00", "90000.00"), ("99999.99", None), ("100000.01", "90000.01"),
+])
+def test_promo_price_threshold_and_rounding(client, price, expected):
+    response = client.post("/products", json={"name": "Promo boundary", "price": price})
+    assert response.status_code == 201
+    product = response.json()
+    assert product["promo_price"] == expected
+    assert client.get(f"/products/{product['id']}").json()["promo_price"] == expected
+    response = client.put(
+        f"/products/{product['id']}", json={"name": "Updated promo", "price": "120000.00"},
+    )
+    assert response.status_code == 200
     assert response.json()["promo_price"] == "108000.00"
 
 
