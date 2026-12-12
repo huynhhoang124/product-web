@@ -92,6 +92,12 @@ def test_crud(client):
     assert client.get(path).status_code == 404
 
 
+def test_promo_price_above_threshold(client):
+    response = client.post("/products", json={"name": "Demo promo", "price": "120000.00"})
+    assert response.status_code == 201
+    assert response.json()["promo_price"] == "108000.00"
+
+
 @pytest.mark.parametrize("method", ["post", "put"])
 @pytest.mark.parametrize("payload", [
     {}, {"name": "", "price": 1}, {"name": "  ", "price": 1},
