@@ -1,0 +1,140 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "GET /products returns 200": {
+                    "path": "::GET /products returns 200",
+                    "id": "7bf830ac9352927688775efac8071d23",
+                    "passes": 294,
+                    "fails": 0,
+                    "name": "GET /products returns 200"
+                },
+                "GET /version returns 200": {
+                    "fails": 0,
+                    "name": "GET /version returns 200",
+                    "path": "::GET /version returns 200",
+                    "id": "0b22f748c9b925f2cf252cc60a28e329",
+                    "passes": 294
+                }
+            }
+    },
+    "metrics": {
+        "http_req_receiving": {
+            "avg": 0.10762650850340127,
+            "min": 0.020801,
+            "med": 0.083368,
+            "max": 0.957184,
+            "p(90)": 0.1825531000000001,
+            "p(95)": 0.2532498999999998
+        },
+        "http_req_waiting": {
+            "avg": 15.746028931972779,
+            "min": 0.434397,
+            "med": 9.3780465,
+            "max": 80.713647,
+            "p(90)": 36.94635740000004,
+            "p(95)": 51.187036199999994
+        },
+        "data_received": {
+            "count": 88494,
+            "rate": 2854.9277822874856
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 588,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 51.28043799999999,
+            "avg": 15.875644096938782,
+            "min": 0.509354,
+            "med": 9.533613500000001,
+            "max": 80.846029,
+            "p(90)": 37.09338590000004
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.003927804421768707,
+            "min": 0,
+            "med": 0,
+            "max": 0.373566
+        },
+        "checks": {
+            "passes": 588,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "data_sent": {
+            "count": 42042,
+            "rate": 1356.327816834254
+        },
+        "iterations": {
+            "count": 294,
+            "rate": 9.484809907931846
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0
+        },
+        "http_req_sending": {
+            "avg": 0.021988656462585014,
+            "min": 0.003449,
+            "med": 0.014975,
+            "max": 0.197512,
+            "p(90)": 0.042515899999999995,
+            "p(95)": 0.059486149999999995
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 10
+        },
+        "vus_max": {
+            "min": 10,
+            "max": 10,
+            "value": 10
+        },
+        "http_req_duration": {
+            "avg": 15.875644096938782,
+            "min": 0.509354,
+            "med": 9.533613500000001,
+            "max": 80.846029,
+            "p(90)": 37.09338590000004,
+            "p(95)": 51.28043799999999
+        },
+        "http_req_blocked": {
+            "med": 0.004631,
+            "max": 2.138868,
+            "p(90)": 0.010683300000000005,
+            "p(95)": 0.014927449999999993,
+            "avg": 0.030071307823129226,
+            "min": 0.001255
+        },
+        "iteration_duration": {
+            "max": 1088.723603,
+            "p(90)": 1055.6913561,
+            "p(95)": 1077.20259905,
+            "avg": 1032.7424016768707,
+            "min": 1010.488236,
+            "med": 1027.48541
+        },
+        "http_reqs": {
+            "count": 588,
+            "rate": 18.96961981586369
+        }
+    }
+}
