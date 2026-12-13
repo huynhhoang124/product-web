@@ -8,9 +8,15 @@ from typing import Annotated
 import psycopg
 from fastapi import FastAPI, HTTPException, Path, Response
 from fastapi.responses import JSONResponse
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Info,
+    generate_latest,
+)
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Info, generate_latest
 
 logger = logging.getLogger(__name__)
 ProductId = Annotated[int, Path(gt=0, le=9223372036854775807)]
@@ -117,7 +123,7 @@ class Product(ProductInput):
     @computed_field
     @property
     def promo_price(self) -> Decimal | None:
-        if self.price >= Decimal("100000"):
+        if self.price >= Decimal(100000):
             return (self.price * Decimal("0.90")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return None
 
