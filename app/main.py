@@ -117,7 +117,7 @@ class Product(ProductInput):
     @computed_field
     @property
     def promo_price(self) -> Decimal | None:
-        if self.price >= Decimal("100000"):
+        if self.price > Decimal("100000"):
             return (self.price * Decimal("0.90")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return None
 
