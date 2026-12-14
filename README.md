@@ -252,3 +252,4 @@ Các số đo này được thu riêng với thời gian cả bước Cosign tro
 Việc chờ phối hợp còn lại là TV1 áp dụng bảo vệ `main` với PR, một approve,
 Code Owner và hai check `test`, `build-scan-push`.
 demo ngay bao ve abcdcncsdicbas
+cdscnasjn
