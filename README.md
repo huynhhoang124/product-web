@@ -248,7 +248,7 @@ Kết quả lần lượt là 3332 ms, 3664 ms và 3186 ms. Cả ba lần thành
 Đây là số đo tại máy Windows qua Internet, bao gồm thời gian khởi động
 tiến trình và truy cập registry, sử dụng cùng cache cục bộ qua các lần chạy.
 Các số đo này được thu riêng với thời gian cả bước Cosign trong CI.
-
+abc
 Việc chờ phối hợp còn lại là TV1 áp dụng bảo vệ `main` với PR, một approve,
 Code Owner và hai check `test`, `build-scan-push`.
 demo ngay bao ve abcdcncsdicbas
